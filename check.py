@@ -17,6 +17,10 @@ def check(path, required, unique_key):
                 row = json.loads(line.decode("utf-8"), parse_constant=reject_constant)
                 if not isinstance(row, dict):
                     raise ValueError("expected a JSON object")
+            except RecursionError:
+                print(f"{path.name}:{number}: JSON nesting too deep", file=sys.stderr)
+                errors += 1
+                continue
             except (UnicodeError, ValueError) as exc:
                 print(f"{path.name}:{number}: {exc}", file=sys.stderr)
                 errors += 1
@@ -43,8 +47,10 @@ def check(path, required, unique_key):
 def main():
     parser = argparse.ArgumentParser(description="Check a UTF-8 JSONL file without modifying it.")
     parser.add_argument("file", type=Path)
-    parser.add_argument("--required", action="append", default=[], metavar="FIELD")
-    parser.add_argument("--unique", metavar="FIELD")
+    parser.add_argument("--required", action="append", default=[], metavar="FIELD",
+                        help="Require a key on every object (repeat for more keys).")
+    parser.add_argument("--unique", metavar="FIELD",
+                        help="Require a distinct nonempty string or integer ID per object.")
     args = parser.parse_args()
     try:
         return check(args.file, list(dict.fromkeys(args.required)), args.unique)
